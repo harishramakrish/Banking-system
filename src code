@@ -1,0 +1,158 @@
+import java.io.*;
+import java.util.*;
+
+public class BankingSystem {
+
+    // Account class
+    static class Account {
+        int accountNumber;
+        String holderName;
+        double balance;
+
+        public Account(int accountNumber, String holderName, double balance) {
+            this.accountNumber = accountNumber;
+            this.holderName = holderName;
+            this.balance = balance;
+        }
+
+        @Override
+        public String toString() {
+            return accountNumber + "," + holderName + "," + balance;
+        }
+    }
+
+    private static final String FILE_NAME = "accounts.txt";
+    private static List<Account> accounts = new ArrayList<>();
+
+    public static void main(String[] args) {
+        loadAccounts();
+        Scanner sc = new Scanner(System.in);
+        int choice;
+
+        do {
+            System.out.println("\n===== Simple Banking System =====");
+            System.out.println("1. Create Account");
+            System.out.println("2. Deposit Money");
+            System.out.println("3. Withdraw Money");
+            System.out.println("4. Check Balance");
+            System.out.println("5. Exit");
+            System.out.print("Enter your choice: ");
+            choice = sc.nextInt();
+            sc.nextLine(); // consume newline
+
+            switch (choice) {
+                case 1 -> createAccount(sc);
+                case 2 -> depositMoney(sc);
+                case 3 -> withdrawMoney(sc);
+                case 4 -> checkBalance(sc);
+                case 5 -> {
+                    saveAccounts();
+                    System.out.println("Exiting... Data saved successfully!");
+                }
+                default -> System.out.println("Invalid choice! Please try again.");
+            }
+        } while (choice != 5);
+        sc.close();
+    }
+
+    // Load accounts from file
+    private static void loadAccounts() {
+        try (BufferedReader br = new BufferedReader(new FileReader(FILE_NAME))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                String[] parts = line.split(",");
+                accounts.add(new Account(
+                        Integer.parseInt(parts[0]),
+                        parts[1],
+                        Double.parseDouble(parts[2])
+                ));
+            }
+        } catch (FileNotFoundException e) {
+            System.out.println("No existing account data found. Starting fresh.");
+        } catch (IOException e) {
+            System.out.println("Error reading file: " + e.getMessage());
+        }
+    }
+
+    // Save accounts to file
+    private static void saveAccounts() {
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(FILE_NAME))) {
+            for (Account acc : accounts) {
+                bw.write(acc.toString());
+                bw.newLine();
+            }
+        } catch (IOException e) {
+            System.out.println("Error writing file: " + e.getMessage());
+        }
+    }
+
+    // Create new account
+    private static void createAccount(Scanner sc) {
+        System.out.print("Enter account number: ");
+        int accNum = sc.nextInt();
+        sc.nextLine();
+        System.out.print("Enter account holder name: ");
+        String name = sc.nextLine();
+        System.out.print("Enter initial deposit: ");
+        double balance = sc.nextDouble();
+
+        accounts.add(new Account(accNum, name, balance));
+        saveAccounts();
+        System.out.println("Account created successfully!");
+    }
+
+    // Deposit money
+    private static void depositMoney(Scanner sc) {
+        System.out.print("Enter account number: ");
+        int accNum = sc.nextInt();
+        System.out.print("Enter deposit amount: ");
+        double amount = sc.nextDouble();
+
+        for (Account acc : accounts) {
+            if (acc.accountNumber == accNum) {
+                acc.balance += amount;
+                saveAccounts();
+                System.out.println("Deposit successful! New balance: " + acc.balance);
+                return;
+            }
+        }
+        System.out.println("Account not found!");
+    }
+
+    // Withdraw money
+    private static void withdrawMoney(Scanner sc) {
+        System.out.print("Enter account number: ");
+        int accNum = sc.nextInt();
+        System.out.print("Enter withdrawal amount: ");
+        double amount = sc.nextDouble();
+
+        for (Account acc : accounts) {
+            if (acc.accountNumber == accNum) {
+                if (amount <= acc.balance) {
+                    acc.balance -= amount;
+                    saveAccounts();
+                    System.out.println("Withdrawal successful! New balance: " + acc.balance);
+                } else {
+                    System.out.println("Insufficient funds!");
+                }
+                return;
+            }
+        }
+        System.out.println("Account not found!");
+    }
+
+    // Check balance
+    private static void checkBalance(Scanner sc) {
+        System.out.print("Enter account number: ");
+        int accNum = sc.nextInt();
+
+        for (Account acc : accounts) {
+            if (acc.accountNumber == accNum) {
+                System.out.println("Account Holder: " + acc.holderName);
+                System.out.println("Balance: " + acc.balance);
+                return;
+            }
+        }
+        System.out.println("Account not found!");
+    }
+}
